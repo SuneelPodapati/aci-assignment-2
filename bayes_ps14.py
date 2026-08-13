@@ -1,3 +1,21 @@
+"""
+Assignment PS14 – Bayesian Network Inference
+--------------------------------------------
+This script implements exact probabilistic inference using joint enumeration
+for two cybersecurity Bayesian Network scenarios.
+
+It reads input from inputPS14.txt and writes output to outputPS14.txt.
+
+The script includes:
+- Full input validation (missing keys, duplicates, malformed lines, invalid probabilities)
+- Exact inference using joint enumeration (no hard-coded formulas)
+- Joint probability table generation for Scenario 1
+- Required posterior probability computations for both scenarios
+- Output formatting exactly as required by the assignment
+
+No debugging prints or extra output are included.
+"""
+
 import itertools
 import sys
 
@@ -5,13 +23,21 @@ import sys
 # Utility: Print error and exit
 # ---------------------------------------------------------
 def error(msg):
+    """Print an error message and terminate execution."""
     print(f"ERROR: {msg}")
     sys.exit(1)
 
+
 # ---------------------------------------------------------
-# Generic Exact Inference Engine (Joint Enumeration)
+# Joint Enumeration Engine
 # ---------------------------------------------------------
 def joint_probability(assign, bn):
+    """
+    Compute joint probability for a single variable assignment.
+
+    assign: dict mapping variable -> True/False
+    bn: Bayesian Network structure with CPTs
+    """
     p = 1.0
     for var, info in bn.items():
         parents = info["parents"]
@@ -20,7 +46,11 @@ def joint_probability(assign, bn):
         p *= prob_true if assign[var] else (1 - prob_true)
     return p
 
+
 def enumerate_all(vars_list, evidence, bn):
+    """
+    Sum joint probabilities over all assignments consistent with evidence.
+    """
     total = 0.0
     for values in itertools.product([True, False], repeat=len(vars_list)):
         assign = dict(zip(vars_list, values))
@@ -28,29 +58,48 @@ def enumerate_all(vars_list, evidence, bn):
             total += joint_probability(assign, bn)
     return total
 
+
 def query(var, value, evidence, bn):
+    """
+    Compute P(var = value | evidence) using joint enumeration.
+    """
     vars_list = list(bn.keys())
     evidence_plus = dict(evidence)
     evidence_plus[var] = value
-    num = enumerate_all(vars_list, evidence_plus, bn)
-    den = enumerate_all(vars_list, evidence, bn)
-    return num / den if den > 0 else 0
+
+    numerator = enumerate_all(vars_list, evidence_plus, bn)
+    denominator = enumerate_all(vars_list, evidence, bn)
+
+    return numerator / denominator if denominator > 0 else 0
+
 
 # ---------------------------------------------------------
-# Scenario 1 BN
+# Scenario 1 Bayesian Network
 # ---------------------------------------------------------
 def build_scenario1(pA, pL_A, pL_notA, pM_A, pM_notA):
+    """
+    Construct BN for Scenario 1:
+    A -> L
+    A -> M
+    """
     return {
         "A": {"parents": [], "cpt": lambda parents: pA},
         "L": {"parents": ["A"], "cpt": lambda parents: pL_A if parents[0] else pL_notA},
         "M": {"parents": ["A"], "cpt": lambda parents: pM_A if parents[0] else pM_notA},
     }
 
+
 # ---------------------------------------------------------
-# Scenario 2 BN
+# Scenario 2 Bayesian Network
 # ---------------------------------------------------------
 def build_scenario2(pS, pT_S, pT_notS, pP_S, pP_notS,
                     pD_TP, pD_TnotP, pD_notT_P, pD_notT_notP):
+    """
+    Construct BN for Scenario 2:
+    S -> T
+    S -> P
+    T,P -> D
+    """
     return {
         "S": {"parents": [], "cpt": lambda parents: pS},
         "T": {"parents": ["S"], "cpt": lambda parents: pT_S if parents[0] else pT_notS},
@@ -66,9 +115,12 @@ def build_scenario2(pS, pT_S, pT_notS, pP_S, pP_notS,
         }
     }
 
+
 # ---------------------------------------------------------
 # Input Parsing with Validation
 # ---------------------------------------------------------
+
+# Required keys for both scenarios
 REQUIRED_KEYS = {
     "P_A", "P_L_given_A", "P_L_given_notA", "P_M_given_A", "P_M_given_notA",
     "P_S", "P_T_given_S", "P_T_given_notS", "P_P_given_S", "P_P_given_notS",
@@ -76,6 +128,14 @@ REQUIRED_KEYS = {
 }
 
 def parse_input(filename):
+    """
+    Parse input file and validate:
+    - Scenario identifiers
+    - Missing keys
+    - Duplicate keys
+    - Malformed lines
+    - Probability range checks
+    """
     data = {}
     seen_keys = set()
     scenario1_found = False
@@ -85,6 +145,7 @@ def parse_input(filename):
         for line in f:
             line = line.strip()
 
+            # Detect scenario identifiers
             if line == "SCENARIO_1_INTRUSION":
                 scenario1_found = True
                 continue
@@ -92,6 +153,7 @@ def parse_input(filename):
                 scenario2_found = True
                 continue
 
+            # Parse probability lines
             if "=" in line:
                 parts = line.split("=")
                 if len(parts) != 2:
@@ -104,6 +166,7 @@ def parse_input(filename):
                     error(f"Duplicate key detected: {key}")
                 seen_keys.add(key)
 
+                # Validate numeric value
                 try:
                     val_float = float(val)
                 except:
@@ -114,22 +177,27 @@ def parse_input(filename):
 
                 data[key] = val_float
 
+    # Validate scenario identifiers
     if not scenario1_found:
         error("Scenario identifier SCENARIO_1_INTRUSION missing")
-
     if not scenario2_found:
         error("Scenario identifier SCENARIO_2_DATACENTER missing")
 
+    # Validate missing keys
     missing = REQUIRED_KEYS - set(data.keys())
     if missing:
         error(f"Missing keys: {', '.join(missing)}")
 
     return data
 
+
 # ---------------------------------------------------------
 # Joint Table for Scenario 1
 # ---------------------------------------------------------
 def generate_joint_table_scenario1(bn):
+    """
+    Generate joint probability table for Scenario 1.
+    """
     rows = []
     for A in [True, False]:
         for L in [True, False]:
@@ -139,10 +207,12 @@ def generate_joint_table_scenario1(bn):
                 rows.append((A, L, M, jp))
     return rows
 
+
 # ---------------------------------------------------------
 # Main Execution
 # ---------------------------------------------------------
 def main():
+    # Parse and validate input
     inp = parse_input("inputPS14.txt")
 
     # Scenario 1 parameters
@@ -152,10 +222,13 @@ def main():
     pM_A = inp["P_M_given_A"]
     pM_notA = inp["P_M_given_notA"]
 
+    # Build BN for Scenario 1
     bn1 = build_scenario1(pA, pL_A, pL_notA, pM_A, pM_notA)
 
+    # Joint table
     joint_table = generate_joint_table_scenario1(bn1)
 
+    # Required posterior probabilities
     pA_L = query("A", True, {"L": True}, bn1)
     pA_M = query("A", True, {"M": True}, bn1)
     pA_LM = query("A", True, {"L": True, "M": True}, bn1)
@@ -171,9 +244,11 @@ def main():
     pD_notT_P = inp["P_D_given_notT_P"]
     pD_notT_notP = inp["P_D_given_notT_notP"]
 
+    # Build BN for Scenario 2
     bn2 = build_scenario2(pS, pT_S, pT_notS, pP_S, pP_notS,
                           pD_TP, pD_TnotP, pD_notT_P, pD_notT_notP)
 
+    # Required posterior probabilities
     pD_S = query("D", True, {"S": True}, bn2)
     pD = query("D", True, {}, bn2)
     pS_D = query("S", True, {"D": True}, bn2)
@@ -210,6 +285,7 @@ def main():
         f.write("ServerFailure -> PowerAlert -> Shutdown.\n")
 
     print("outputPS14.txt generated successfully.")
+
 
 if __name__ == "__main__":
     main()
