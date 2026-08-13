@@ -1,0 +1,17 @@
+PS14
+SCENARIO_1_INTRUSION
+P_A=0.08
+P_L_given_A=0.85
+P_L_given_notA=0.20
+P_M_given_A=0.75
+P_M_given_notA=0.10
+SCENARIO_2_DATACENTER
+P_S=0.12
+P_T_given_S=0.80
+P_T_given_notS=0.25
+P_P_given_S=0.70
+P_P_given_notS=0.15
+P_D_given_T_P=0.95
+P_D_given_T_notP=0.60
+P_D_given_notT_P=0.50
+P_D_given_notT_notP=0.05

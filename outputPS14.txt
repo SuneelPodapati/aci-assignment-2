@@ -1,0 +1,9 @@
+Scenario 1 Results
+P(A | L) = 0.2698
+P(A | M) = 0.3947
+P(A | L, M) = 0.7349
+
+Scenario 2 Results
+P(D | S) = 0.7490
+P(D) = 0.3110
+P(S | D) = 0.2890
