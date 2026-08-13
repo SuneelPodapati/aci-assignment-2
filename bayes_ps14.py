@@ -1,9 +1,16 @@
 import itertools
+import sys
+
+# ---------------------------------------------------------
+# Utility: Print error and exit
+# ---------------------------------------------------------
+def error(msg):
+    print(f"ERROR: {msg}")
+    sys.exit(1)
 
 # ---------------------------------------------------------
 # Generic Exact Inference Engine (Joint Enumeration)
 # ---------------------------------------------------------
-
 def joint_probability(assign, bn):
     p = 1.0
     for var, info in bn.items():
@@ -13,7 +20,6 @@ def joint_probability(assign, bn):
         p *= prob_true if assign[var] else (1 - prob_true)
     return p
 
-
 def enumerate_all(vars_list, evidence, bn):
     total = 0.0
     for values in itertools.product([True, False], repeat=len(vars_list)):
@@ -21,7 +27,6 @@ def enumerate_all(vars_list, evidence, bn):
         if all(assign[k] == v for k, v in evidence.items()):
             total += joint_probability(assign, bn)
     return total
-
 
 def query(var, value, evidence, bn):
     vars_list = list(bn.keys())
@@ -31,11 +36,9 @@ def query(var, value, evidence, bn):
     den = enumerate_all(vars_list, evidence, bn)
     return num / den if den > 0 else 0
 
-
 # ---------------------------------------------------------
 # Scenario 1 BN
 # ---------------------------------------------------------
-
 def build_scenario1(pA, pL_A, pL_notA, pM_A, pM_notA):
     return {
         "A": {"parents": [], "cpt": lambda parents: pA},
@@ -43,11 +46,9 @@ def build_scenario1(pA, pL_A, pL_notA, pM_A, pM_notA):
         "M": {"parents": ["A"], "cpt": lambda parents: pM_A if parents[0] else pM_notA},
     }
 
-
 # ---------------------------------------------------------
 # Scenario 2 BN
 # ---------------------------------------------------------
-
 def build_scenario2(pS, pT_S, pT_notS, pP_S, pP_notS,
                     pD_TP, pD_TnotP, pD_notT_P, pD_notT_notP):
     return {
@@ -65,26 +66,69 @@ def build_scenario2(pS, pT_S, pT_notS, pP_S, pP_notS,
         }
     }
 
-
 # ---------------------------------------------------------
-# Input Parsing (matches your exact format)
+# Input Parsing with Validation
 # ---------------------------------------------------------
+REQUIRED_KEYS = {
+    "P_A", "P_L_given_A", "P_L_given_notA", "P_M_given_A", "P_M_given_notA",
+    "P_S", "P_T_given_S", "P_T_given_notS", "P_P_given_S", "P_P_given_notS",
+    "P_D_given_T_P", "P_D_given_T_notP", "P_D_given_notT_P", "P_D_given_notT_notP"
+}
 
 def parse_input(filename):
     data = {}
+    seen_keys = set()
+    scenario1_found = False
+    scenario2_found = False
+
     with open(filename, "r") as f:
         for line in f:
             line = line.strip()
-            if "=" in line:
-                key, val = line.split("=")
-                data[key.strip()] = float(val.strip())
-    return data
 
+            if line == "SCENARIO_1_INTRUSION":
+                scenario1_found = True
+                continue
+            if line == "SCENARIO_2_DATACENTER":
+                scenario2_found = True
+                continue
+
+            if "=" in line:
+                parts = line.split("=")
+                if len(parts) != 2:
+                    error(f"Malformed input line: {line}")
+
+                key = parts[0].strip()
+                val = parts[1].strip()
+
+                if key in seen_keys:
+                    error(f"Duplicate key detected: {key}")
+                seen_keys.add(key)
+
+                try:
+                    val_float = float(val)
+                except:
+                    error(f"Invalid numeric value for {key}: {val}")
+
+                if not (0 <= val_float <= 1):
+                    error(f"Invalid probability value for {key}: must be between 0 and 1")
+
+                data[key] = val_float
+
+    if not scenario1_found:
+        error("Scenario identifier SCENARIO_1_INTRUSION missing")
+
+    if not scenario2_found:
+        error("Scenario identifier SCENARIO_2_DATACENTER missing")
+
+    missing = REQUIRED_KEYS - set(data.keys())
+    if missing:
+        error(f"Missing keys: {', '.join(missing)}")
+
+    return data
 
 # ---------------------------------------------------------
 # Joint Table for Scenario 1
 # ---------------------------------------------------------
-
 def generate_joint_table_scenario1(bn):
     rows = []
     for A in [True, False]:
@@ -95,11 +139,9 @@ def generate_joint_table_scenario1(bn):
                 rows.append((A, L, M, jp))
     return rows
 
-
 # ---------------------------------------------------------
 # Main Execution
 # ---------------------------------------------------------
-
 def main():
     inp = parse_input("inputPS14.txt")
 
@@ -112,10 +154,8 @@ def main():
 
     bn1 = build_scenario1(pA, pL_A, pL_notA, pM_A, pM_notA)
 
-    # Joint table
     joint_table = generate_joint_table_scenario1(bn1)
 
-    # Required queries
     pA_L = query("A", True, {"L": True}, bn1)
     pA_M = query("A", True, {"M": True}, bn1)
     pA_LM = query("A", True, {"L": True, "M": True}, bn1)
@@ -141,7 +181,6 @@ def main():
     # ---------------------------------------------------------
     # Write output file EXACTLY in required format
     # ---------------------------------------------------------
-
     with open("outputPS14.txt", "w") as f:
 
         f.write("PS14\n")
@@ -171,7 +210,6 @@ def main():
         f.write("ServerFailure -> PowerAlert -> Shutdown.\n")
 
     print("outputPS14.txt generated successfully.")
-
 
 if __name__ == "__main__":
     main()
