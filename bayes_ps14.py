@@ -141,41 +141,44 @@ def parse_input(filename):
     scenario1_found = False
     scenario2_found = False
 
-    with open(filename, "r") as f:
-        for line in f:
-            line = line.strip()
+    try:
+        with open(filename, "r") as f:
+            for line in f:
+                line = line.strip()
 
-            # Detect scenario identifiers
-            if line == "SCENARIO_1_INTRUSION":
-                scenario1_found = True
-                continue
-            if line == "SCENARIO_2_DATACENTER":
-                scenario2_found = True
-                continue
+                # Detect scenario identifiers
+                if line == "SCENARIO_1_INTRUSION":
+                    scenario1_found = True
+                    continue
+                if line == "SCENARIO_2_DATACENTER":
+                    scenario2_found = True
+                    continue
 
-            # Parse probability lines
-            if "=" in line:
-                parts = line.split("=")
-                if len(parts) != 2:
-                    error(f"Malformed input line: {line}")
+                # Parse probability lines
+                if "=" in line:
+                    parts = line.split("=")
+                    if len(parts) != 2:
+                        error(f"Malformed input line: {line}")
 
-                key = parts[0].strip()
-                val = parts[1].strip()
+                    key = parts[0].strip()
+                    val = parts[1].strip()
 
-                if key in seen_keys:
-                    error(f"Duplicate key detected: {key}")
-                seen_keys.add(key)
+                    if key in seen_keys:
+                        error(f"Duplicate key detected: {key}")
+                    seen_keys.add(key)
 
-                # Validate numeric value
-                try:
-                    val_float = float(val)
-                except:
-                    error(f"Invalid numeric value for {key}: {val}")
+                    # Validate numeric value
+                    try:
+                        val_float = float(val)
+                    except:
+                        error(f"Invalid numeric value for {key}: {val}")
 
-                if not (0 <= val_float <= 1):
-                    error(f"Invalid probability value for {key}: must be between 0 and 1")
+                    if not (0 <= val_float <= 1):
+                        error(f"Invalid probability value for {key}: must be between 0 and 1")
 
-                data[key] = val_float
+                    data[key] = val_float
+    except FileNotFoundError:
+        error(f"Input file not found: {filename}")
 
     # Validate scenario identifiers
     if not scenario1_found:
