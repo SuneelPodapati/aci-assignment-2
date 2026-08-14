@@ -279,13 +279,20 @@ def main():
         f.write(f"P(D | S) = {pD_S:.4f}\n")
         f.write(f"P(D) = {pD:.4f}\n")
         f.write(f"P(S | D) = {pS_D:.4f}\n")
-        f.write("Evidence propagates forward from ServerFailure to TemperatureAlert\n")
-        f.write("and PowerAlert, and then to Shutdown.\n")
-        f.write("For P(S | D), evidence also propagates backward from the observed\n")
-        f.write("Shutdown event to revise the belief in ServerFailure.\n")
-        f.write("Observing Shutdown = True increases P(S) from 0.1200 to 0.2890.\n")
-        f.write("Dependency paths: ServerFailure -> TemperatureAlert -> Shutdown;\n")
-        f.write("ServerFailure -> PowerAlert -> Shutdown.\n")
+        
+        # Evidence propagation explanation
+        f.write("Evidence propagates forward from ServerFailure to TemperatureAlert and PowerAlert, and then to Shutdown.\n")
+        f.write("For P(S | D), evidence also propagates backward from the observed Shutdown event to revise the belief in ServerFailure.\n")
+        
+        # Determine change direction
+        if pS_D > pS:
+            f.write(f"Observing Shutdown = True increases P(S) from {pS:.4f} to {pS_D:.4f}.\n")
+        elif pS_D < pS:
+            f.write(f"Observing Shutdown = True decreases P(S) from {pS:.4f} to {pS_D:.4f}.\n")
+        else:
+            f.write(f"Observing Shutdown = True does not change P(S) from {pS:.4f}.\n")
+        
+        f.write("Dependency paths: ServerFailure -> TemperatureAlert -> Shutdown; ServerFailure -> PowerAlert -> Shutdown.\n")
 
     print("outputPS14.txt generated successfully.")
 

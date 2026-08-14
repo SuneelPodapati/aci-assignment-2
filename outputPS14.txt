@@ -1,28 +1,25 @@
 PS14
 Scenario 1 - Joint probability table
 A L M Probability
-T T T 0.0510
-T T F 0.0170
-T F T 0.0090
-T F F 0.0030
-F T T 0.0184
-F T F 0.1656
-F F T 0.0736
-F F F 0.6624
+T T T 0.0292
+T T F 0.0158
+T F T 0.0097
+T F F 0.0052
+F T T 0.0564
+F T F 0.2256
+F F T 0.1316
+F F F 0.5264
 Scenario 1: Network Intrusion Detection
-P(A | L) = 0.2698
-P(A | M) = 0.3947
-P(A | L and M) = 0.7349
+P(A | L) = 0.1376
+P(A | M) = 0.1718
+P(A | L and M) = 0.3415
 L and M are not independent without evidence.
 L and M are conditionally independent given Attack.
 Scenario 2: Secure Data Center Monitoring
-P(D | S) = 0.7490
-P(D) = 0.3110
-P(S | D) = 0.2890
-Evidence propagates forward from ServerFailure to TemperatureAlert
-and PowerAlert, and then to Shutdown.
-For P(S | D), evidence also propagates backward from the observed
-Shutdown event to revise the belief in ServerFailure.
-Observing Shutdown = True increases P(S) from 0.1200 to 0.2890.
-Dependency paths: ServerFailure -> TemperatureAlert -> Shutdown;
-ServerFailure -> PowerAlert -> Shutdown.
+P(D | S) = 0.7794
+P(D) = 0.3609
+P(S | D) = 0.3240
+Evidence propagates forward from ServerFailure to TemperatureAlert and PowerAlert, and then to Shutdown.
+For P(S | D), evidence also propagates backward from the observed Shutdown event to revise the belief in ServerFailure.
+Observing Shutdown = True increases P(S) from 0.1500 to 0.3240.
+Dependency paths: ServerFailure -> TemperatureAlert -> Shutdown; ServerFailure -> PowerAlert -> Shutdown.
